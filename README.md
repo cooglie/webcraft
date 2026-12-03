@@ -1,38 +1,56 @@
-# WEBCRAFT
+# WEBCRAFT – selbst hosten
 
-Browser-based voxel sandbox game.
+WEBCRAFT ist eine kleine Browser-Blockwelt, die du **auf deinem eigenen Mac, PC oder Server hostest**. Es gibt keinen zentralen WEBCRAFT-Server und du musst keinem fremden Spiel beitreten. Jeder kann eine eigene Instanz starten.
 
-## Start
+## Schnellstart (ohne Git)
 
-Requires Python 3 (no Python packages required).
+1. Öffne [den ZIP-Download](https://github.com/cooglie/webcraft/archive/refs/heads/main.zip).
+2. Entpacke die ZIP-Datei.
+3. Starte den Server:
+   - **macOS / Linux:** Doppelklick auf `start.command` (macOS ggf. Rechtsklick → Öffnen) oder im Ordner `python3 server.py`.
+   - **Windows:** Doppelklick auf `start.bat` oder im Ordner `py server.py`.
+4. Öffne auf dem Host-Gerät: http://localhost:6004
 
-\`\`\`bash
-python3 server.py
-\`\`\`
+## Andere Geräte im eigenen WLAN
 
-Open http://localhost:6004. Other devices on the same Wi-Fi can use http://YOUR-MAC-IP:6004.
+Der Server bindet standardmäßig an `0.0.0.0`. Öffne auf einem anderen Gerät im selben Netzwerk:
 
-Three.js is loaded from jsDelivr, so the first load needs an internet connection.
+`http://IP-DES-HOSTS:6004`
 
-## Controls
+Die IP-Adresse wird beim Start im Terminal angezeigt. Falls die Seite nicht erreichbar ist, erlaube Python eingehende Verbindungen in der Firewall.
 
-- WASD: move
-- Mouse: look around (click the game to capture the pointer)
-- Left click: mine
-- Right click: place selected block
-- 1–9: select hotbar slot
-- E: inventory and crafting
-- B: crafting (near a placed workbench in Survival)
-- Creative: Space to fly up, Shift to fly down / move faster
-- Survival: Space to jump
+## Einstellungen
+
+Standard-Port: `6004`. Du kannst Host und Port über Umgebungsvariablen ändern:
+
+```bash
+WEBCRAFT_HOST=0.0.0.0 WEBCRAFT_PORT=7000 python3 server.py
+```
+
+## Voraussetzungen
+
+- Python 3
+- Keine zusätzlichen Python-Pakete
+- Beim ersten Laden Internet für Three.js von jsDelivr
+
+## Steuerung
+
+- WASD: bewegen
+- Maus: umsehen (ins Spiel klicken)
+- Linksklick: abbauen
+- Rechtsklick: Block platzieren
+- 1–9: Hotbar
+- E: Inventar und Crafting
+- B: Crafting an der platzierten Werkbank
+- Creative: Leertaste hoch, Shift runter / schneller bewegen
+- Survival: Leertaste springen
 
 ## Crafting
 
-Open inventory with E. Drag items between slots, or click two slots to swap them. Recipes:
-- 1 log -> 4 planks
-- 2 planks -> 4 sticks
-- 4 planks -> 1 workbench
-- 4 stone -> 4 stone bricks
-- 8 leaves -> 1 apple
+- 1 Holzstamm → 4 Bretter
+- 2 Bretter → 4 Stöcke
+- 4 Bretter → 1 Werkbank
+- 4 Stein → 4 Steinziegel
+- 8 Blätter → 1 Apfel
 
-In Survival, place the workbench block and stand nearby to use B.
+**Hinweis:** Das ist aktuell eine selbst gehostete Einzelspieler-Spielinstanz. Der Zugriff von mehreren Geräten auf dieselbe URL stellt noch keinen gemeinsamen Multiplayer her.
