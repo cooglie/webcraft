@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WEBCRAFT</title>
+<style>
+:root{color-scheme:dark;--panel:#17212bea;--line:#ffffff35;--accent:#9ee36d}
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#8bc9e9;font:14px ui-monospace,Menlo,monospace;color:#fff}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:1px 2px 3px #000}
+#brand{position:absolute;top:15px;left:18px;font-weight:900;font-size:19px;letter-spacing:3px;color:#d9ffbd}
+#stats{position:absolute;top:48px;left:18px;line-height:1.8}
+#cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:23px;font-weight:bold}
+#hotbar{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);display:flex;gap:5px}
+.slot{width:53px;height:53px;background:#17212bbd;border:2px solid #ffffff70;border-radius:5px;position:relative;display:grid;place-items:center;font-size:25px;cursor:pointer;user-select:none;box-shadow:0 3px 8px #0005}
+.slot.active{border:3px solid #fff;transform:translateY(-4px);background:#526b58dd}
+.slot .qty{position:absolute;right:4px;bottom:2px;font-size:11px;font-weight:bold}
+.slot .num{position:absolute;left:4px;top:2px;font-size:9px;color:#ddd}
+#help{position:absolute;bottom:91px;width:100%;text-align:center;color:#fff;font-size:12px}
+#overlay{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#071522a8,#071522d9);z-index:5}
+.window{width:min(650px,94vw);max-height:90vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:24px;box-shadow:0 20px 70px #0008;backdrop-filter:blur(14px)}
+h1{font-size:52px;letter-spacing:5px;margin:0;color:#b9f18f;text-shadow:0 5px 25px #79c64c66}h2{margin:0 0 15px}
+.sub{color:#c3d4dc;margin:8px 0 22px}
+button{border:1px solid #ffffff45;border-radius:7px;background:#42634a;color:white;padding:11px 17px;font: bold 13px ui-monospace;cursor:pointer}
+button:hover{background:#5b875f}button.secondary{background:#354451}button:disabled{opacity:.35;cursor:not-allowed}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+#gamepanel{display:none}
+#inventoryGrid{display:grid;grid-template-columns:repeat(9,minmax(28px,1fr));gap:5px}
+#inventoryGrid .slot{width:auto;height:auto;aspect-ratio:1}
+#crafting{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.recipe{background:#ffffff0d;border:1px solid var(--line);border-radius:8px;padding:10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.recipe span{font-size:12px}
+#notice{position:fixed;left:50%;top:18%;transform:translateX(-50%);padding:10px 16px;border-radius:8px;background:#14251eea;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+#health{color:#ff7777;font-size:17px}
+#mobtag{position:absolute;right:18px;top:18px}
+#pause{display:none;position:fixed;inset:0;background:#06101b99;z-index:6;place-items:center}
+.small{font-size:11px;color:#b9c9d1;line-height:1.6}
+@media(max-width:520px){.slot{width:36px;height:40px;font-size:18px}#hotbar{gap:2px}.window{padding:16px}h1{font-size:38px}}
+</style></head><body>
+<div id="hud"><div id="brand">WEBCRAFT <small style="font-size:10px">v0.4</small></div><div id="stats"><div id="modeLabel">MODUS: —</div><div id="coords">X 0 · Y 0 · Z 0</div><div id="timeLabel">TAG</div><div id="health"></div></div><div id="mobtag"></div><div id="cross">+</div><div id="help">WASD bewegen · Maus umsehen · Linksklick abbauen · Rechtsklick platzieren · E Inventar · B Werkbank · ESC Menü</div><div id="hotbar"></div></div>
+<div id="notice"></div>
+<div id="overlay"><div class="window" id="startpanel"><h1>WEBCRAFT</h1><div class="sub">Eine kleine Blockwelt. Jetzt mit besserer Grafik, echtem Inventar und funktionierendem Crafting.</div><div class="actions"><button id="creativeBtn">CREATIVE WELT</button><button id="survivalBtn">SURVIVAL WELT</button></div><p class="small">Mausklick aktiviert die Kamera. Creative: Fliegen mit Leertaste / Shift. Survival: Leertaste springen. E öffnet das Inventar, B die Werkbank.</p></div>
+<div class="window" id="gamepanel"><h2 id="panelTitle">INVENTAR</h2><p class="small" id="panelInfo">Ziehe Items zwischen Slots oder klicke zwei Slots zum Tauschen.</p><div id="inventoryGrid"></div><h2 style="margin-top:20px">HERSTELLEN</h2><div id="crafting"></div><div class="actions"><button class="secondary" id="closePanel">WEITER SPIELEN</button></div></div></div>
+<div id="pause"><div class="window"><h2>PAUSE</h2><p>Spiel pausiert.</p><div class="actions"><button id="resume">WEITER</button><button class="secondary" id="backMenu">ZUM MENÜ</button></div></div></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const $=id=>document.getElementById(id);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bd5f2);scene.fog=new THREE.Fog(0x9bd5f2,28,95);
+const camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.1,250);camera.rotation.order='YXZ';
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xc9eaff,0x596044,1.45));
+const sun=new THREE.DirectionalLight(0xfff0d4,2.4);sun.position.set(-25,40,18);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-35;sun.shadow.camera.right=35;sun.shadow.camera.top=35;sun.shadow.camera.bottom=-35;scene.add(sun);
+const mats={};
+function texture(base,noise,lines=false){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,64,64);for(let i=0;i<420;i++){const v=Math.random()*noise*2-noise;x.fillStyle='rgba('+((v>0)?255:0)+','+((v>0)?255:0)+','+((v>0)?255:0)+','+(Math.abs(v)/400)+')';x.fillRect(Math.random()*64,Math.random()*64,1+Math.random()*4,1+Math.random()*4)}if(lines){x.strokeStyle='#0002';for(let i=8;i<64;i+=16){x.beginPath();x.moveTo(i,0);x.lineTo(i,64);x.stroke()}}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestMipmapLinearFilter;return t}
+const defs={
+grass:{color:0x68a943,icon:'🟩',solid:true},dirt:{color:0x8c6040,icon:'🟫',solid:true},stone:{color:0x92999b,icon:'🪨',solid:true},wood:{color:0x956039,icon:'🪵',solid:true},leaves:{color:0x398447,icon:'🌿',solid:true},sand:{color:0xd9c78c,icon:'🟨',solid:true},planks:{color:0xc39156,icon:'🪚',solid:true},workbench:{color:0x96602e,icon:'🛠️',solid:true},brick:{color:0x9d5148,icon:'🧱',solid:true},glass:{color:0xa9dce4,icon:'🔹',solid:true},stick:{color:0xb68b54,icon:'🪄',solid:false},apple:{color:0xd94a3f,icon:'🍎',solid:false}};
+const textures={grass:texture('#68a943',38),dirt:texture('#8c6040',32),stone:texture('#92999b',24),wood:texture('#956039',28,true),leaves:texture('#398447',42),sand:texture('#d9c78c',16),planks:texture('#c39156',20,true),workbench:texture('#96602e',22,true),brick:texture('#9d5148',20,true),glass:texture('#a9dce4',10),stick:texture('#b68b54',10),apple:texture('#d94a3f',20)};
+for(const n in defs)mats[n]=new THREE.MeshStandardMaterial({map:textures[n],color:0xffffff,roughness:n==='glass'?.22:.92,metalness:0,transparent:n==='glass',opacity:n==='glass'?.48:1});
+const cube=new THREE.BoxGeometry(1,1,1),blockMap=new Map(),blockMeshes=[];const key=(x,y,z)=>x+','+y+','+z;
+let mode='creative',started=false,locked=false,paused=false,uiOpen=false,selected=0,yaw=0,pitch=0,velY=0,grounded=false,day=0,health=20,damageWait=0,worldSeed=0;
+const held={};let mobList=[];let inv=Array.from({length:36},()=>null),dragFrom=-1,clickSlot=-1;
+const hotbarTypes=['grass','dirt','stone','wood','planks','stick','workbench','brick','sand'];
+function itemCount(name){return inv.reduce((n,s)=>n+(s&&s.id===name?s.count:0),0)}
+function addItem(id,n=1){while(n>0){let s=inv.find(v=>v&&v.id===id&&v.count<64);if(!s){let i=inv.findIndex(v=>!v);if(i<0){toast('Inventar ist voll');return}inv[i]={id,count:0};s=inv[i]}let a=Math.min(n,64-s.count);s.count+=a;n-=a}renderInventory()}
+function removeItem(id,n=1){if(mode==='creative')return true;if(itemCount(id)<n)return false;for(let i=inv.length-1;i>=0&&n>0;i--)if(inv[i]&&inv[i].id===id){let a=Math.min(n,inv[i].count);inv[i].count-=a;n-=a;if(!inv[i].count)inv[i]=null}renderInventory();return true}
+function stackText(s){return s?defs[s.id].icon+'<b class="qty">'+(s.count>1?s.count:'')+'</b>':''}
+function renderHotbar(){const el=$('hotbar');el.innerHTML='';for(let i=0;i<9;i++){let s=inv[i],d=document.createElement('div');d.className='slot'+(i===selected?' active':'');d.innerHTML='<span class="num">'+(i+1)+'</span>'+(s?stackText(s):'');d.onclick=()=>{selected=i;renderHotbar()};el.appendChild(d)}}
+function renderInventory(){renderHotbar();const el=$('inventoryGrid');if(!el)return;el.innerHTML='';inv.forEach((s,i)=>{const d=document.createElement('div');d.className='slot';d.draggable=!!s;d.innerHTML=s?stackText(s):'';d.addEventListener('dragstart',e=>{dragFrom=i;e.dataTransfer.setData('text/plain',String(i))});d.addEventListener('dragover',e=>e.preventDefault());d.addEventListener('drop',e=>{e.preventDefault();const from=Number(e.dataTransfer.getData('text/plain'));swapSlots(from,i)});d.addEventListener('click',()=>{if(clickSlot===null||clickSlot===undefined){clickSlot=i}else{swapSlots(clickSlot,i);clickSlot=null}});el.appendChild(d)});$('panelInfo').textContent=clickSlot==null?'Ziehe Items zwischen Slots oder klicke zwei Slots zum Tauschen.':'Slot '+(clickSlot+1)+' ausgewählt – Zielslot anklicken.'}
+function swapSlots(a,b){if(a===b||a<0||b<0)return;const x=inv[a];inv[a]=inv[b];inv[b]=x;clickSlot=null;renderInventory()}
+function recipe(id,name,icon,needs,out){return {id,name,icon,needs,out}}
+const recipes=[
+recipe('planks','Holzbretter','🪚',[['wood',1]],['planks',4]),
+recipe('stick','Stöcke','🪄',[['planks',2]],['stick',4]),
+recipe('workbench','Werkbank','🛠️',[['planks',4]],['workbench',1]),
+recipe('brick','Steinziegel','🧱',[['stone',4]],['brick',4]),
+recipe('apple','Apfel','🍎',[['leaves',8]],['apple',1])];
+function canCraft(r){return mode==='creative'||r.needs.every(v=>itemCount(v[0])>=v[1])}
+function renderRecipes(){const el=$('crafting');el.innerHTML='';recipes.forEach(r=>{const d=document.createElement('div');d.className='recipe';let req=r.needs.map(v=>defs[v[0]].icon+' '+v[1]).join(' + ');d.innerHTML='<span>'+r.icon+' '+r.name+'<br><small>'+req+' → '+r.out[1]+'x</small></span>';const b=document.createElement('button');b.textContent='CRAFT';b.disabled=!canCraft(r);b.onclick=()=>{if(!canCraft(r))return;r.needs.forEach(v=>removeItem(v[0],v[1]));addItem(r.out[0],r.out[1]);toast(r.name+' hergestellt');renderRecipes()};d.appendChild(b);el.appendChild(d)})}
+function openInventory(){uiOpen=true;$('overlay').style.display='grid';$('startpanel').style.display='none';$('gamepanel').style.display='block';$('panelTitle').textContent='INVENTAR & CRAFTING';clickSlot=null;renderInventory();renderRecipes();document.exitPointerLock?.()}
+function closeUI(){uiOpen=false;$('overlay').style.display='none';$('gamepanel').style.display='none';if(started&&!paused)renderer.domElement.requestPointerLock()}
+function toast(s){const n=$('notice');n.textContent=s;n.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>n.style.opacity=0,1700)}
+function terrainHeight(x,z){return Math.floor(2+Math.sin(x*.19)*1.5+Math.cos(z*.21)*1.2+Math.sin((x+z)*.12))}
+function addBlock(x,y,z,type){x=Math.round(x);y=Math.round(y);z=Math.round(z);const k=key(x,y,z);if(blockMap.has(k))return;const m=new THREE.Mesh(cube,mats[type]||mats.dirt);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;m.userData={x,y,z,type};scene.add(m);blockMap.set(k,m);blockMeshes.push(m);return m}
+function removeBlock(m){const d=m.userData;blockMap.delete(key(d.x,d.y,d.z));scene.remove(m);const i=blockMeshes.indexOf(m);if(i>=0)blockMeshes.splice(i,1);if(mode==='survival')addItem(d.type==='leaves'?'leaves':d.type,1)}
+function addTree(x,z){const h=terrainHeight(x,z);for(let y=1;y<=4;y++)addBlock(x,h+y,z,'wood');for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++)for(let dy=3;dy<=5;dy++)if(Math.abs(dx)+Math.abs(dz)+Math.abs(dy-4)<5)addBlock(x+dx,h+dy,z+dz,'leaves')}
+function generateWorld(){for(let x=-22;x<=22;x++)for(let z=-22;z<=22;z++){const h=terrainHeight(x,z);for(let y=-2;y<=h;y++)addBlock(x,y,z,y===h?(h<1?'sand':'grass'):y>h-3?'dirt':'stone');if(Math.random()<.035&&Math.abs(x)>3&&Math.abs(z)>3)addTree(x,z)}}
+function isSolid(x,y,z){const b=blockMap.get(key(Math.round(x),Math.round(y),Math.round(z)));return !!(b&&defs[b.userData.type]?.solid)}
+function collides(x,y,z){for(let dx of [-.27,.27])for(let dz of [-.27,.27])for(let yy of [-1.55,-.85,-.18])if(isSolid(Math.floor(x+dx+.5),Math.floor(y+yy+.5),Math.floor(z+dz+.5)))return true;return false}
+function floorAt(x,z){for(let y=30;y>=-3;y--)if(isSolid(Math.floor(x+.5),y,Math.floor(z+.5)))return y+.5;return 1}
+function spawnMob(type,x,z){const g=new THREE.Group();const c=type==='zombie'?0x477f55:type==='pig'?0xe59aab:0xddd2bb;const body=new THREE.Mesh(new THREE.BoxGeometry(.72,.72,.48),new THREE.MeshStandardMaterial({color:c,roughness:.9}));body.position.y=.75;body.castShadow=true;g.add(body);const head=new THREE.Mesh(new THREE.BoxGeometry(.48,.48,.48),new THREE.MeshStandardMaterial({color:c,roughness:.9}));head.position.set(0,1.35,-.18);head.castShadow=true;g.add(head);if(type==='cow'){const patch=new THREE.Mesh(new THREE.BoxGeometry(.74,.3,.49),new THREE.MeshStandardMaterial({color:0x514238}));patch.position.set(0,.82,0);g.add(patch)}g.position.set(x,floorAt(x,z),z);scene.add(g);mobList.push({type,g,dir:Math.random()*6.28,turn:2,hp:3})}
+function spawnMobs(){for(let i=0;i<10;i++){let x=Math.random()*32-16,z=Math.random()*32-16;spawnMob(Math.random()<.5?'pig':'cow',x,z)}}
+function updateMobs(dt){const night=Math.sin(day)<-.25;for(const m of mobList){const p=m.g.position,dx=camera.position.x-p.x,dz=camera.position.z-p.z,dist=Math.hypot(dx,dz);if(m.type==='zombie'&&night&&dist<18){m.dir=Math.atan2(dx,dz);if(dist<1.5&&mode==='survival'&&damageWait<=0){health=Math.max(0,health-2);damageWait=1.1}}else{m.turn-=dt;if(m.turn<=0){m.dir=Math.random()*Math.PI*2;m.turn=2+Math.random()*3}}const sp=m.type==='zombie'?.95:.45,nx=p.x+Math.sin(m.dir)*sp*dt,nz=p.z+Math.cos(m.dir)*sp*dt;if(!collides(nx,p.y+.9,nz)){p.x=nx;p.z=nz}else m.dir+=1.7;p.y=floorAt(p.x,p.z);m.g.rotation.y=m.dir}if(night&&mobList.filter(m=>m.type==='zombie').length<5&&Math.random()<dt*.08)spawnMob('zombie',camera.position.x+(Math.random()-.5)*24,camera.position.z+(Math.random()-.5)*24);$('mobtag').textContent='KREATUREN '+mobList.length}
+function start(m){if(started)return;mode=m;started=true;generateWorld();spawnMobs();if(mode==='survival'){addItem('wood',6);addItem('apple',2)}else{['grass','dirt','stone','wood','planks','stick','workbench','brick','sand'].forEach(id=>addItem(id,64))}camera.position.set(0,floorAt(0,8)+1.65,8);$('modeLabel').textContent='MODUS: '+m.toUpperCase();$('overlay').style.display='none';renderHotbar();renderer.domElement.requestPointerLock()}
+$('creativeBtn').onclick=()=>start('creative');$('survivalBtn').onclick=()=>start('survival');$('closePanel').onclick=closeUI;
+document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement});
+document.addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.0022;pitch=Math.max(-1.52,Math.min(1.52,pitch-e.movementY*.0022));camera.rotation.set(pitch,yaw,0)});
+document.addEventListener('keydown',e=>{held[e.code]=true;if(e.code==='KeyE'&&started){e.preventDefault();if(uiOpen)closeUI();else openInventory()}if(e.code==='KeyB'&&started&&!uiOpen){if(mode==='creative'||nearWorkbench())openInventory();else toast('Stelle eine Werkbank auf und gehe nah heran!')}if(e.code.startsWith('Digit')){let n=Number(e.code.slice(5))-1;if(n>=0&&n<9){selected=n;renderHotbar()}}if(e.code==='Space'&&mode==='survival'&&grounded){velY=7;grounded=false}if(e.code==='Escape'&&started&&!uiOpen){if(locked){document.exitPointerLock()}$('pause').style.display='grid';paused=true}});
+document.addEventListener('keyup',e=>held[e.code]=false);document.addEventListener('contextmenu',e=>e.preventDefault());
+function nearWorkbench(){for(let dx=-3;dx<=3;dx++)for(let dz=-3;dz<=3;dz++)for(let dy=-2;dy<=2;dy++){const b=blockMap.get(key(Math.round(camera.position.x)+dx,Math.round(camera.position.y-1)+dy,Math.round(camera.position.z)+dz));if(b&&b.userData.type==='workbench')return true}return false}
+const ray=new THREE.Raycaster(),center=new THREE.Vector2(0,0);
+function mine(){ray.setFromCamera(center,camera);const hits=ray.intersectObjects(blockMeshes,false);if(!hits.length||hits[0].distance>7)return;const b=hits[0].object;removeBlock(b)}
+function place(){const stack=inv[selected];if(!stack){toast('Hotbar-Slot ist leer');return}const id=stack.id;if(!defs[id]?.solid)return;ray.setFromCamera(center,camera);const hits=ray.intersectObjects(blockMeshes,false);if(!hits.length||hits[0].distance>7)return;const p=hits[0].object.position.clone().add(hits[0].face.normal);const x=Math.round(p.x),y=Math.round(p.y),z=Math.round(p.z);if(Math.abs(x-camera.position.x)<.65&&Math.abs(z-camera.position.z)<.65&&y>camera.position.y-2.1&&y<camera.position.y+.3)return;if(collides(camera.position.x,camera.position.y,camera.position.z)&&false)return;if(blockMap.has(key(x,y,z)))return;addBlock(x,y,z,id);if(mode==='survival')removeItem(id,1)}
+document.addEventListener('mousedown',e=>{if(!locked||uiOpen)return;if(e.button===0)mine();if(e.button===2)place()});
+function move(dt){const fast=held.ShiftLeft||held.ShiftRight;const speed=mode==='creative'?(fast?12:7):(fast?6:4.5);const f=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),r=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw)),v=new THREE.Vector3();if(held.KeyW)v.add(f);if(held.KeyS)v.sub(f);if(held.KeyD)v.add(r);if(held.KeyA)v.sub(r);if(v.lengthSq())v.normalize().multiplyScalar(speed*dt);const nx=camera.position.x+v.x,nz=camera.position.z+v.z;if(mode==='creative'||!collides(nx,camera.position.y,camera.position.z))camera.position.x=nx;if(mode==='creative'||!collides(camera.position.x,camera.position.y,nz))camera.position.z=nz;if(mode==='creative'){if(held.Space)camera.position.y+=speed*dt;if(fast)camera.position.y-=speed*dt}else{velY-=19*dt;const ny=camera.position.y+velY*dt;if(!collides(camera.position.x,ny,camera.position.z)){camera.position.y=ny;grounded=false}else{if(velY<0)grounded=true;velY=0}if(camera.position.y<floorAt(camera.position.x,camera.position.z)+1.65){camera.position.y=floorAt(camera.position.x,camera.position.z)+1.65;velY=0;grounded=true}}}
+$('resume').onclick=()=>{$('pause').style.display='none';paused=false;renderer.domElement.requestPointerLock()};$('backMenu').onclick=()=>location.reload();
+let last=performance.now();function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;if(locked&&!uiOpen&&!paused)move(dt);if(started){day+=dt*.035;const l=(Math.sin(day)+1)/2;sun.intensity=.25+l*2.4;const sky=new THREE.Color().setHSL(.56,.48,.13+l*.48);scene.background.copy(sky);scene.fog.color.copy(sky);updateMobs(dt);$('coords').textContent='X '+camera.position.x.toFixed(1)+' · Y '+camera.position.y.toFixed(1)+' · Z '+camera.position.z.toFixed(1);$('timeLabel').textContent=l>.32?'☀ TAG':'☾ NACHT';$('health').textContent=mode==='survival'?'❤ '.repeat(Math.ceil(health/2)):'';damageWait=Math.max(0,damageWait-dt);if(health<=0){toast('Du bist gestorben – Seite neu laden für neue Welt');document.exitPointerLock?.();paused=true}}renderer.render(scene,camera)}requestAnimationFrame(animate);
+window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
