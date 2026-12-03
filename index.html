@@ -55,7 +55,7 @@ const textures={grass:texture('#68a943',38),dirt:texture('#8c6040',32),stone:tex
 for(const n in defs)mats[n]=new THREE.MeshStandardMaterial({map:textures[n],color:0xffffff,roughness:n==='glass'?.22:.92,metalness:0,transparent:n==='glass',opacity:n==='glass'?.48:1});
 const cube=new THREE.BoxGeometry(1,1,1),blockMap=new Map(),blockMeshes=[];const key=(x,y,z)=>x+','+y+','+z;
 let mode='creative',started=false,locked=false,paused=false,uiOpen=false,selected=0,yaw=0,pitch=0,velY=0,grounded=false,day=0,health=20,damageWait=0,worldSeed=0;
-const held={};let mobList=[];let inv=Array.from({length:36},()=>null),dragFrom=-1,clickSlot=-1;
+const held={};let mobList=[];let inv=Array.from({length:36},()=>null),dragFrom=-1,clickSlot=null;
 const hotbarTypes=['grass','dirt','stone','wood','planks','stick','workbench','brick','sand'];
 function itemCount(name){return inv.reduce((n,s)=>n+(s&&s.id===name?s.count:0),0)}
 function addItem(id,n=1){while(n>0){let s=inv.find(v=>v&&v.id===id&&v.count<64);if(!s){let i=inv.findIndex(v=>!v);if(i<0){toast('Inventar ist voll');return}inv[i]={id,count:0};s=inv[i]}let a=Math.min(n,64-s.count);s.count+=a;n-=a}renderInventory()}
