@@ -1,37 +1,37 @@
-# WEBCRAFT – selbst hosten
+# WEBCRAFT
 
-WEBCRAFT ist eine kleine Browser-Blockwelt, die du **auf deinem eigenen Mac, PC oder Server hostest**. Es gibt keinen zentralen WEBCRAFT-Server und du musst keinem fremden Spiel beitreten. Jeder kann eine eigene Instanz starten.
+WEBCRAFT ist eine selbst gehostete Browser-Blockwelt. Du startest deinen eigenen Server auf deinem Mac/PC/NAS. Es gibt keinen fremden Spielserver, dem du beitreten musst.
 
-## Schnellstart (ohne Git)
+## Ordnerstruktur
 
-1. Öffne [den ZIP-Download](https://github.com/cooglie/webcraft/archive/refs/heads/main.zip).
-2. Entpacke die ZIP-Datei.
-3. Starte den Server:
-   - **macOS / Linux:** Doppelklick auf `start.command` (macOS ggf. Rechtsklick → Öffnen) oder im Ordner `python3 server.py`.
-   - **Windows:** Doppelklick auf `start.bat` oder im Ordner `py server.py`.
-4. Öffne auf dem Host-Gerät: http://localhost:6004
-
-## Andere Geräte im eigenen WLAN
-
-Der Server bindet standardmäßig an `0.0.0.0`. Öffne auf einem anderen Gerät im selben Netzwerk:
-
-`http://IP-DES-HOSTS:6004`
-
-Die IP-Adresse wird beim Start im Terminal angezeigt. Falls die Seite nicht erreichbar ist, erlaube Python eingehende Verbindungen in der Firewall.
-
-## Einstellungen
-
-Standard-Port: `6004`. Du kannst Host und Port über Umgebungsvariablen ändern:
-
-```bash
-WEBCRAFT_HOST=0.0.0.0 WEBCRAFT_PORT=7000 python3 server.py
+```text
+webcraft/
+└── Server/
+    ├── start.py
+    └── Website/
+        └── index.html
 ```
 
-## Voraussetzungen
+**Wichtig:** Alles, was zur Website gehört (HTML, CSS, JavaScript, Bilder, Sounds und weitere Assets), liegt in `Server/Website/`. Der Server startet ausschließlich aus diesem Website-Ordner.
 
-- Python 3
-- Keine zusätzlichen Python-Pakete
-- Beim ersten Laden Internet für Three.js von jsDelivr
+## Starten
+
+Python 3 wird benötigt. Zusätzliche Python-Pakete sind nicht erforderlich.
+
+```bash
+cd Server
+python3 start.py
+```
+
+Dann auf dem Host öffnen: http://localhost:6004
+
+Andere Geräte im selben WLAN öffnen die im Terminal angezeigte LAN-Adresse, z. B. `http://192.168.x.x:6004`.
+
+Der Server bindet an `0.0.0.0`, damit Geräte im lokalen Netzwerk darauf zugreifen können. Falls nötig, Python in der Firewall freigeben.
+
+## Website-Abhängigkeiten
+
+Three.js wird aktuell von jsDelivr geladen. Deshalb benötigt der erste Seitenaufruf eine Internetverbindung. Die Spielwebsite selbst wird von deinem eigenen Server ausgeliefert.
 
 ## Steuerung
 
@@ -53,4 +53,4 @@ WEBCRAFT_HOST=0.0.0.0 WEBCRAFT_PORT=7000 python3 server.py
 - 4 Stein → 4 Steinziegel
 - 8 Blätter → 1 Apfel
 
-**Hinweis:** Das ist aktuell eine selbst gehostete Einzelspieler-Spielinstanz. Der Zugriff von mehreren Geräten auf dieselbe URL stellt noch keinen gemeinsamen Multiplayer her.
+**Hinweis:** Das ist eine selbst gehostete Einzelspieler-Instanz. Mehrere Geräte können die Website erreichen; gemeinsamer Multiplayer ist derzeit nicht enthalten.
